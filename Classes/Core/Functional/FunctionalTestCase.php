@@ -32,6 +32,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Frontend\Http\Application;
@@ -1008,6 +1010,9 @@ abstract class FunctionalTestCase extends BaseTestCase implements ContainerInter
         $outputBufferingLevel = ob_get_level();
         $container = Bootstrap::init(ClassLoadingInformation::getClassLoader());
 
+        $request = $this->resolveLanguageIdIntoUri($request, $container);
+        $_SERVER['HTTP_HOST'] = $_SERVER['SERVER_NAME'] = $request->getUri()->getHost() ?: 'localhost';
+
         /** @var InternalRequest $serverRequest */
         $serverRequest = $request->withAttribute('typo3.testing.context', $context);
 
@@ -1060,6 +1065,28 @@ abstract class FunctionalTestCase extends BaseTestCase implements ContainerInter
             FrameworkState::pop();
         }
         return $response;
+    }
+
+    /**
+     * Sends the request to the base URI of the language selected with withLanguageId(),
+     * like a real visitor. Without such a site language, "L" is added as before.
+     */
+    private function resolveLanguageIdIntoUri(InternalRequest $request, ContainerInterface $container): InternalRequest
+    {
+        $languageId = $request->getAttribute('testing-framework-language-id');
+        if ($languageId === null) {
+            return $request;
+        }
+        $site = $container->get(SiteMatcher::class)->matchRequest($request)->getSite();
+        if (!$site instanceof Site || !isset($site->getAllLanguages()[$languageId])) {
+            return $request->withQueryParameter('L', $languageId);
+        }
+        $base = $site->getLanguageById($languageId)->getBase();
+        $uri = $request->getUri()->withPath($base->getPath() ?: '/');
+        if ($base->getHost() !== '') {
+            $uri = $uri->withScheme($base->getScheme())->withHost($base->getHost())->withPort($base->getPort());
+        }
+        return $request->withUri($uri);
     }
 
     /**

@@ -54,9 +54,13 @@ class InternalRequest extends ServerRequest
         );
     }
 
+    /**
+     * The language is resolved into the base URI of the site language
+     * when the request is executed, see FunctionalTestCase.
+     */
     public function withLanguageId(int $languageId): InternalRequest
     {
-        return $this->withQueryParameter('L', $languageId);
+        return $this->withAttribute('testing-framework-language-id', $languageId);
     }
 
     /**
