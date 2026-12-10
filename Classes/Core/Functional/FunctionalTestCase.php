@@ -409,7 +409,7 @@ abstract class FunctionalTestCase extends BaseTestCase implements ContainerInter
             // in FunctionalTests.xml will let tests fail that throw warnings.
             $localConfiguration['SYS']['errorHandler'] = '';
             $localConfiguration['SYS']['trustedHostsPattern'] = '.*';
-            $localConfiguration['SYS']['encryptionKey'] = 'i-am-not-a-secure-encryption-key-but-long-enough-for-typo3';
+            $localConfiguration['SYS']['encryptionKey'] = 'i-am-not-a-secure-encryption-key';
             $localConfiguration['GFX']['processor'] = 'GraphicsMagick';
             // Set cache backends to null backend instead of database backend let us save time for creating
             // database schema for it and reduces selects/inserts to the database for cache operations, which
